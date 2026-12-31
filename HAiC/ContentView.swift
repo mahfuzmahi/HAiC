@@ -1,13 +1,17 @@
 import SwiftUI
 
 struct ContentView: View {
+    @State private var name = ""
     @State private var email = ""
     @State private var password = ""
+    @State private var dateOfBirth = Calendar.current.date(byAdding: .year, value: -18, to: .now) ?? .now
+    @State private var isRegistering = false
     @State private var isPasswordVisible = false
     @State private var showingSignInNotice = false
     @FocusState private var focusedField: Field?
 
     private enum Field: Hashable {
+        case name
         case email
         case password
     }
@@ -40,7 +44,9 @@ struct ContentView: View {
                         .foregroundStyle(ink)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("Sign in to continue to your personal health companion.")
+                    Text(isRegistering
+                         ? "Create an account to start your personal health companion."
+                         : "Sign in to continue to your personal health companion.")
                         .font(.system(size: 16))
                         .foregroundStyle(muted)
                         .lineSpacing(4)
@@ -48,6 +54,52 @@ struct ContentView: View {
                         .padding(.bottom, 32)
 
                     VStack(alignment: .leading, spacing: 20) {
+                        if isRegistering {
+                            VStack(alignment: .leading, spacing: 9) {
+                                Text("Full name")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(ink)
+
+                                TextField("Your name", text: $name)
+                                    .font(.system(size: 16))
+                                    .textContentType(.name)
+                                    .textInputAutocapitalization(.words)
+                                    .submitLabel(.next)
+                                    .focused($focusedField, equals: .name)
+                                    .onSubmit { focusedField = .email }
+                                    .padding(.horizontal, 16)
+                                    .frame(height: 56)
+                                    .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 16)
+                                            .stroke(Color.black.opacity(0.08), lineWidth: 1)
+                                    }
+                            }
+
+                            VStack(alignment: .leading, spacing: 9) {
+                                Text("Date of birth")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(ink)
+
+                                DatePicker(
+                                    "Date of birth",
+                                    selection: $dateOfBirth,
+                                    in: ...Date(),
+                                    displayedComponents: .date
+                                )
+                                .datePickerStyle(.compact)
+                                .labelsHidden()
+                                .padding(.horizontal, 16)
+                                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                                .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 16)
+                                        .stroke(Color.black.opacity(0.08), lineWidth: 1)
+                                }
+                                .accessibilityLabel("Date of birth")
+                            }
+                        }
+
                         VStack(alignment: .leading, spacing: 9) {
                             Text("Email address")
                                 .font(.system(size: 14, weight: .semibold))
@@ -110,9 +162,9 @@ struct ContentView: View {
                         }
                     }
 
-                    Button(action: signIn) {
+                    Button(action: submitForm) {
                         HStack(spacing: 10) {
-                            Text("Sign in")
+                            Text(isRegistering ? "Create account" : "Sign in")
                                 .font(.system(size: 16, weight: .semibold))
                             Image(systemName: "arrow.right")
                                 .font(.system(size: 14, weight: .semibold))
@@ -124,6 +176,20 @@ struct ContentView: View {
                     }
                     .padding(.top, 28)
                     .accessibilityHint("Authentication is not connected in this preview.")
+
+                    HStack(spacing: 4) {
+                        Text(isRegistering ? "Already have an account?" : "New to HAiC?")
+                            .foregroundStyle(muted)
+                        Button(isRegistering ? "Sign in" : "Create account") {
+                            isRegistering.toggle()
+                            focusedField = isRegistering ? .name : .email
+                        }
+                        .fontWeight(.semibold)
+                        .foregroundStyle(green)
+                    }
+                    .font(.system(size: 14))
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 18)
 
                     HStack(spacing: 7) {
                         Image(systemName: "lock.shield")
@@ -143,10 +209,13 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(.light)
-        .alert("Sign-in isn’t connected yet", isPresented: $showingSignInNotice) {
+        .alert(isRegistering ? "Account creation isn’t connected yet" : "Sign-in isn’t connected yet",
+               isPresented: $showingSignInNotice) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Connect an authentication provider to enable sign-in.")
+            Text(isRegistering
+                 ? "Connect an authentication provider to enable account creation."
+                 : "Connect an authentication provider to enable sign-in.")
         }
     }
 
@@ -170,5 +239,14 @@ struct ContentView: View {
     private func signIn() {
         focusedField = nil
         showingSignInNotice = true
+    }
+
+    private func submitForm() {
+        if isRegistering {
+            focusedField = nil
+            showingSignInNotice = true
+        } else {
+            signIn()
+        }
     }
 }
